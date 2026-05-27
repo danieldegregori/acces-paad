@@ -268,7 +268,7 @@ async function manejarRegistroMiembro(e) {
     datos.fecha_registro = new Date().toISOString().split('T')[0];
 
     // Limpiar campos opcionales vacíos si están ocultos
-    if (datos.categoria === 'Líder' || datos.categoria === 'Líder ACCES' || datos.categoria === 'Líder PAAD' || datos.categoria === 'Apoyo') {
+    if (datos.categoria !== 'ACCES' && datos.categoria !== 'PAAD') {
         datos.padres_nombres = '';
         datos.padres_celulares = '';
     }
@@ -314,7 +314,7 @@ function renderizarListaAsistencia(terminoBusqueda = '') {
     }
 
     filtrados.forEach(m => {
-        const esEquipo = m.categoria === 'Líder' || m.categoria === 'Líder ACCES' || m.categoria === 'Líder PAAD' || m.categoria === 'Apoyo';
+        const esEquipo = m.categoria !== 'ACCES' && m.categoria !== 'PAAD';
         const colorEtiqueta = esEquipo ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700';
 
         const yaMarcado = estadoApp.asistencias && estadoApp.asistencias.some(a => a.id_miembro === m.id && a.reunion === estadoApp.reunionActiva);
@@ -401,7 +401,7 @@ function renderizarListaMiembros(tipo, idContenedor, terminoBusqueda = '') {
 
     let filtrados = estadoApp.miembros.filter(m => {
         if (tipo === 'ACCES_PAAD') return m.categoria === 'ACCES' || m.categoria === 'PAAD';
-        if (tipo === 'STAFF') return m.categoria === 'Líder' || m.categoria === 'Líder ACCES' || m.categoria === 'Líder PAAD' || m.categoria === 'Apoyo';
+        if (tipo === 'STAFF') return m.categoria !== 'ACCES' && m.categoria !== 'PAAD';
         return true;
     });
 
@@ -839,7 +839,7 @@ window.aplicacion.renderizarTablaReporte = function () {
 
     if (tipoFiltro !== 'TODOS') {
         filtrados = filtrados.filter(a => {
-            if (tipoFiltro === 'LIDERES_APOYO') return a.categoria === 'Líder' || a.categoria === 'Líder ACCES' || a.categoria === 'Líder PAAD' || a.categoria === 'Apoyo';
+            if (tipoFiltro === 'LIDERES_APOYO') return a.categoria !== 'ACCES' && a.categoria !== 'PAAD' && !a.esVisita;
             if (tipoFiltro === 'ACCES') return a.categoria === 'ACCES';
             if (tipoFiltro === 'PAAD') return a.categoria === 'PAAD';
             if (tipoFiltro === 'VISITAS') return a.esVisita === true;
@@ -858,7 +858,7 @@ window.aplicacion.renderizarTablaReporte = function () {
 
     filtrados.forEach(a => {
         let colorEtiqueta = 'bg-blue-100 text-blue-700'; // Default ACCES/PAAD
-        if (a.categoria === 'Líder' || a.categoria === 'Líder ACCES' || a.categoria === 'Líder PAAD' || a.categoria === 'Apoyo') {
+        if (a.categoria !== 'ACCES' && a.categoria !== 'PAAD' && !a.esVisita) {
             colorEtiqueta = 'bg-purple-100 text-purple-700';
         } else if (a.esVisita) {
             colorEtiqueta = 'bg-orange-100 text-orange-700';

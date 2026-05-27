@@ -7,6 +7,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
+        /* Fallback en caso de que un bloqueador impida cargar Tailwind */
+        .hidden { display: none !important; }
         body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
         /* Spinner */
         .spinner { border: 3px solid rgba(0,0,0,0.1); border-left-color: #3b82f6; border-radius: 50%; width: 24px; height: 24px; animation: spin 1s linear infinite; display: inline-block; }
@@ -85,7 +87,12 @@
                                 <option value="PAAD">PAAD</option>
                                 <option value="Líder ACCES">Líder ACCES</option>
                                 <option value="Líder PAAD">Líder PAAD</option>
-                                <option value="Apoyo">Apoyo</option>
+                                <option value="Coordinador ACCES">Coordinador ACCES</option>
+                                <option value="Coordinador PAAD">Coordinador PAAD</option>
+                                <option value="Asistente ACCES">Asistente ACCES</option>
+                                <option value="Asistente PAAD">Asistente PAAD</option>
+                                <option value="Apoyo ACCES">Apoyo ACCES</option>
+                                <option value="Apoyo PAAD">Apoyo PAAD</option>
                             </select>
                         </div>
                     </div>
