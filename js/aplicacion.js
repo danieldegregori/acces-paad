@@ -1,5 +1,7 @@
 // CONFIGURACIÓN Y ESTADOS
-const URL_API = "https://sheetdb.io/api/v1/cqm9tjg85jxew";
+function esSupabaseConfigurado() {
+    return typeof SUPABASE_KEY !== 'undefined' && SUPABASE_KEY !== "TU_SUPABASE_ANON_KEY" && SUPABASE_KEY !== "";
+}
 const USUARIOS = [
     { usuario: "admin", contrasena: "1234" },
     { usuario: "lider", contrasena: "acces" },
@@ -209,12 +211,11 @@ async function obtenerMiembros(forzarSincronizacion = false) {
     if (forzarSincronizacion) alternarCargador(true, 'Sincronizando miembros...');
 
     try {
-        const url = `${URL_API}?sheet=Miembros`;
-        const respuesta = await fetch(url);
+        const { data, error } = await supabaseClient.from('miembros').select('*');
 
-        if (!respuesta.ok) throw new Error('Error al cargar datos');
+        if (error) throw error;
 
-        const datos = await respuesta.json();
+        const datos = data || [];
         estadoApp.miembros = datos;
         localStorage.setItem('appMiembros', JSON.stringify(datos));
 
@@ -226,7 +227,7 @@ async function obtenerMiembros(forzarSincronizacion = false) {
         }
     } catch (error) {
         console.error(error);
-        if (forzarSincronizacion) mostrarNotificacion('Error de conexión o API. Asegúrate de configurar tu ID.', 'error');
+        if (forzarSincronizacion) mostrarNotificacion('Error de conexión o API. Asegúrate de configurar Supabase.', 'error');
     } finally {
         if (forzarSincronizacion) alternarCargador(false);
     }
@@ -237,15 +238,15 @@ function cargarMiembrosCache() {
     if (cache) {
         estadoApp.miembros = JSON.parse(cache);
     }
-    if (URL_API.includes("TU_ID_AQUI")) return;
+    if (!esSupabaseConfigurado()) return;
     obtenerMiembros(false);
 }
 
 // LÓGICA DE MIEMBROS Y REGISTRO
 async function manejarRegistroMiembro(e) {
     e.preventDefault();
-    if (URL_API.includes("TU_ID_AQUI")) {
-        mostrarNotificacion("Por favor configura tu ID de SheetDB en el código", "error");
+    if (!esSupabaseConfigurado()) {
+        mostrarNotificacion("Por favor configura tu Key de Supabase en js/config.js", "error");
         return;
     }
 
@@ -275,21 +276,15 @@ async function manejarRegistroMiembro(e) {
     alternarCargador(true, 'Guardando miembro...');
 
     try {
-        const respuesta = await fetch(`${URL_API}?sheet=Miembros`, {
-            method: 'POST',
-            headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
-            body: JSON.stringify({ data: [datos] })
-        });
+        const { error } = await supabaseClient.from('miembros').insert([datos]);
 
-        if (respuesta.ok) {
-            mostrarNotificacion('Miembro registrado con éxito');
-            e.target.reset();
-            estadoApp.miembros.push(datos);
-            localStorage.setItem('appMiembros', JSON.stringify(estadoApp.miembros));
-            window.aplicacion.alternarCamposPadres(); // Restablecer campos
-        } else {
-            throw new Error('Error en API');
-        }
+        if (error) throw error;
+
+        mostrarNotificacion('Miembro registrado con éxito');
+        e.target.reset();
+        estadoApp.miembros.push(datos);
+        localStorage.setItem('appMiembros', JSON.stringify(estadoApp.miembros));
+        window.aplicacion.alternarCamposPadres(); // Restablecer campos
     } catch (error) {
         mostrarNotificacion('Error al guardar. Verifica la conexión.', 'error');
         console.error(error);
@@ -351,8 +346,8 @@ function filtrarAsistencia(termino) {
 }
 
 async function marcarAsistencia(id, nombre, categoria) {
-    if (URL_API.includes("TU_ID_AQUI")) {
-        mostrarNotificacion("Configura tu ID de SheetDB", "error");
+    if (!esSupabaseConfigurado()) {
+        mostrarNotificacion("Configura tu Key de Supabase en js/config.js", "error");
         return;
     }
 
@@ -381,23 +376,18 @@ async function marcarAsistencia(id, nombre, categoria) {
     };
 
     try {
-        const respuesta = await fetch(`${URL_API}?sheet=Asistencias`, {
-            method: 'POST',
-            headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
-            body: JSON.stringify({ data: [datos] })
-        });
+        const { error } = await supabaseClient.from('asistencias').insert([datos]);
 
-        if (respuesta.ok) {
-            mostrarNotificacion(`Asistencia de ${nombre.split(' ')[0]} registrada`);
-            // Guardar localmente para bloquear clics inmediatos
-            if (!estadoApp.asistencias) estadoApp.asistencias = [];
-            estadoApp.asistencias.push(datos);
-            renderizarListaAsistencia(document.getElementById('buscar-asistencia')?.value);
-        } else {
-            throw new Error('Error en API');
-        }
+        if (error) throw error;
+
+        mostrarNotificacion(`Asistencia de ${nombre.split(' ')[0]} registrada`);
+        // Guardar localmente para bloquear clics inmediatos
+        if (!estadoApp.asistencias) estadoApp.asistencias = [];
+        estadoApp.asistencias.push(datos);
+        renderizarListaAsistencia(document.getElementById('buscar-asistencia')?.value);
     } catch (error) {
         mostrarNotificacion('Error al registrar asistencia', 'error');
+        console.error(error);
     } finally {
         alternarCargador(false);
     }
@@ -477,8 +467,8 @@ function establecerTipoVisita(tipo) {
 
 async function manejarRegistroVisita(e) {
     e.preventDefault();
-    if (URL_API.includes("TU_ID_AQUI")) {
-        mostrarNotificacion("Configura tu ID de SheetDB", "error");
+    if (!esSupabaseConfigurado()) {
+        mostrarNotificacion("Configura tu Key de Supabase en js/config.js", "error");
         return;
     }
 
@@ -505,21 +495,16 @@ async function manejarRegistroVisita(e) {
     };
 
     try {
-        const respuesta = await fetch(`${URL_API}?sheet=Visitas`, {
-            method: 'POST',
-            headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
-            body: JSON.stringify({ data: [datos] })
-        });
+        const { error } = await supabaseClient.from('visitas').insert([datos]);
 
-        if (respuesta.ok) {
-            mostrarNotificacion('Visita registrada con éxito');
-            e.target.reset();
-            establecerTipoVisita('ACCES/PAAD'); // restablecer pestaña
-        } else {
-            throw new Error('Error en API');
-        }
+        if (error) throw error;
+
+        mostrarNotificacion('Visita registrada con éxito');
+        e.target.reset();
+        establecerTipoVisita('ACCES/PAAD'); // restablecer pestaña
     } catch (error) {
         mostrarNotificacion('Error al registrar la visita', 'error');
+        console.error(error);
     } finally {
         alternarCargador(false);
     }
@@ -554,8 +539,8 @@ window.aplicacion.cerrarModalEdicion = function () {
 
 window.aplicacion.manejarEdicionMiembro = async function (e) {
     e.preventDefault();
-    if (URL_API.includes("TU_ID_AQUI")) {
-        mostrarNotificacion("Configura tu ID de SheetDB", "error");
+    if (!esSupabaseConfigurado()) {
+        mostrarNotificacion("Configura tu Key de Supabase en js/config.js", "error");
         return;
     }
 
@@ -566,32 +551,25 @@ window.aplicacion.manejarEdicionMiembro = async function (e) {
     alternarCargador(true, 'Guardando cambios...');
 
     try {
-        const url = `${URL_API}/id/${id}?sheet=Miembros`;
-        const respuesta = await fetch(url, {
-            method: 'PUT',
-            headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
-            body: JSON.stringify({ data: datosModificados })
-        });
+        const { error } = await supabaseClient.from('miembros').update(datosModificados).eq('id', id);
 
-        if (respuesta.ok) {
-            mostrarNotificacion('Miembro actualizado con éxito');
+        if (error) throw error;
 
-            const index = estadoApp.miembros.findIndex(m => m.id === id);
-            if (index !== -1) {
-                estadoApp.miembros[index] = { ...estadoApp.miembros[index], ...datosModificados };
-                localStorage.setItem('appMiembros', JSON.stringify(estadoApp.miembros));
-            }
+        mostrarNotificacion('Miembro actualizado con éxito');
 
-            window.aplicacion.cerrarModalEdicion();
+        const index = estadoApp.miembros.findIndex(m => m.id === id);
+        if (index !== -1) {
+            estadoApp.miembros[index] = { ...estadoApp.miembros[index], ...datosModificados };
+            localStorage.setItem('appMiembros', JSON.stringify(estadoApp.miembros));
+        }
 
-            // Re-render the current list if applicable
-            if (estadoApp.vistaActual === 'lista-miembros') {
-                renderizarListaMiembros('ACCES_PAAD', 'contenedor-tabla-miembros', document.getElementById('buscar-miembros')?.value);
-            } else if (estadoApp.vistaActual === 'lista-equipo') {
-                renderizarListaMiembros('STAFF', 'contenedor-tabla-equipo', document.getElementById('buscar-equipo')?.value);
-            }
-        } else {
-            throw new Error('Error al actualizar en API');
+        window.aplicacion.cerrarModalEdicion();
+
+        // Re-render the current list if applicable
+        if (estadoApp.vistaActual === 'lista-miembros') {
+            renderizarListaMiembros('ACCES_PAAD', 'contenedor-tabla-miembros', document.getElementById('buscar-miembros')?.value);
+        } else if (estadoApp.vistaActual === 'lista-equipo') {
+            renderizarListaMiembros('STAFF', 'contenedor-tabla-equipo', document.getElementById('buscar-equipo')?.value);
         }
     } catch (error) {
         console.error(error);
@@ -638,34 +616,33 @@ window.aplicacion.cargarReunionesParaAsistencia = async function () {
 
     selector.innerHTML = '<option value="" disabled selected>Cargando reuniones...</option>';
 
+    if (!esSupabaseConfigurado()) {
+        selector.innerHTML = '<option value="" disabled selected>Configura Supabase</option>';
+        selector.innerHTML += '<option value="NUEVA" class="font-bold text-blue-600">+ Crear nueva reunión...</option>';
+        return;
+    }
+
     try {
         const [resAsistencias, resVisitas] = await Promise.all([
-            fetch(`${URL_API}?sheet=Asistencias`),
-            fetch(`${URL_API}?sheet=Visitas`)
+            supabaseClient.from('asistencias').select('*'),
+            supabaseClient.from('visitas').select('*')
         ]);
 
-        let datos = [];
-        if (resAsistencias.ok) {
-            const asis = await resAsistencias.json();
-            estadoApp.asistencias = asis; // Cachearlo para la validación
-            datos = [...datos, ...asis];
-        } else {
-            estadoApp.asistencias = [];
-        }
+        if (resAsistencias.error) throw resAsistencias.error;
+        if (resVisitas.error) throw resVisitas.error;
 
-        if (resVisitas.ok) {
-            const vis = await resVisitas.json();
-            datos = [...datos, ...vis];
-            // Añadir visitas al estado global también para validaciones globales/dashboard si es necesario
-            const visitasNormalizadas = vis.map(v => ({
-                ...v,
-                categoria: 'Visita: ' + (v.tipo_visita || 'General'),
-                esVisita: true
-            }));
-            estadoApp.asistencias = [...(estadoApp.asistencias || []), ...visitasNormalizadas];
-        }
+        const asis = resAsistencias.data || [];
+        const vis = resVisitas.data || [];
 
-        if (datos.length === 0 && !resAsistencias.ok && !resVisitas.ok) throw new Error('Error al cargar datos');
+        estadoApp.asistencias = asis; // Cachearlo para la validación
+        let datos = [...asis, ...vis];
+
+        const visitasNormalizadas = vis.map(v => ({
+            ...v,
+            categoria: 'Visita: ' + (v.tipo_visita || 'General'),
+            esVisita: true
+        }));
+        estadoApp.asistencias = [...estadoApp.asistencias, ...visitasNormalizadas];
 
         const reuniones = [...new Set(datos.filter(a => a.reunion).map(a => a.reunion))];
 
@@ -794,28 +771,28 @@ async function obtenerAsistencias() {
     const selector = document.getElementById('selector-reunion-reporte');
     if (selector) selector.innerHTML = '<option value="" disabled selected>Cargando...</option>';
 
+    if (!esSupabaseConfigurado()) {
+        if (selector) selector.innerHTML = '<option value="" disabled selected>Configura Supabase</option>';
+        alternarCargador(false);
+        return;
+    }
+
     try {
         const [resAsistencias, resVisitas] = await Promise.all([
-            fetch(`${URL_API}?sheet=Asistencias`),
-            fetch(`${URL_API}?sheet=Visitas`)
+            supabaseClient.from('asistencias').select('*'),
+            supabaseClient.from('visitas').select('*')
         ]);
 
-        let datosAsistencias = [];
-        let datosVisitas = [];
+        if (resAsistencias.error) throw resAsistencias.error;
+        if (resVisitas.error) throw resVisitas.error;
 
-        if (resAsistencias.ok) datosAsistencias = await resAsistencias.json();
-        if (resVisitas.ok) {
-            const crudoVisitas = await resVisitas.json();
-            datosVisitas = crudoVisitas.map(v => ({
-                ...v,
-                categoria: 'Visita: ' + (v.tipo_visita || 'General'),
-                esVisita: true
-            }));
-        }
-
-        if (datosAsistencias.length === 0 && datosVisitas.length === 0 && !resAsistencias.ok && !resVisitas.ok) {
-            throw new Error('Error al cargar datos');
-        }
+        const datosAsistencias = resAsistencias.data || [];
+        const crudoVisitas = resVisitas.data || [];
+        const datosVisitas = crudoVisitas.map(v => ({
+            ...v,
+            categoria: 'Visita: ' + (v.tipo_visita || 'General'),
+            esVisita: true
+        }));
 
         const datosCombinados = [...datosAsistencias, ...datosVisitas];
         estadoApp.asistencias = datosCombinados;
@@ -992,14 +969,18 @@ window.aplicacion.renderizarDashboard = async function () {
 
     // 2. Procesar Visitas
     if (!estadoApp.asistencias || estadoApp.asistencias.length === 0) {
+        if (!esSupabaseConfigurado()) return;
         try {
             const [resAsistencias, resVisitas] = await Promise.all([
-                fetch(`${URL_API}?sheet=Asistencias`),
-                fetch(`${URL_API}?sheet=Visitas`)
+                supabaseClient.from('asistencias').select('*'),
+                supabaseClient.from('visitas').select('*')
             ]);
-            let asis = [], vis = [];
-            if (resAsistencias.ok) asis = await resAsistencias.json();
-            if (resVisitas.ok) vis = await resVisitas.json();
+            
+            if (resAsistencias.error) throw resAsistencias.error;
+            if (resVisitas.error) throw resVisitas.error;
+
+            const asis = resAsistencias.data || [];
+            const vis = resVisitas.data || [];
 
             const visitasNormalizadas = vis.map(v => ({ ...v, categoria: 'Visita: ' + (v.tipo_visita || 'General'), esVisita: true }));
             estadoApp.asistencias = [...asis, ...visitasNormalizadas];
